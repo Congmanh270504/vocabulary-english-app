@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   BookOpen,
   Bot,
@@ -12,12 +12,11 @@ import {
   Send,
   Settings2,
   SquareTerminal,
-} from "lucide-react"
+} from "lucide-react";
 
-import { NavMain } from "@/components/nav-main"
-import { NavProjects } from "@/components/nav-projects"
-import { NavSecondary } from "@/components/nav-secondary"
-import { NavUser } from "@/components/nav-user"
+import { NavMain } from "@/components/nav-bar/nav-main";
+import { NavProjects } from "@/components/nav-bar/nav-projects";
+import { NavSecondary } from "@/components/nav-bar/nav-secondary";
 import {
   Sidebar,
   SidebarContent,
@@ -26,7 +25,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
+import NavUser from "./nav-user";
 
 const data = {
   user: {
@@ -36,22 +36,22 @@ const data = {
   },
   navMain: [
     {
-      title: "Playground",
+      title: "Flash Cards",
       url: "#",
       icon: SquareTerminal,
       isActive: true,
       items: [
         {
-          title: "History",
+          title: "Learn new flashcards",
           url: "#",
         },
         {
-          title: "Starred",
-          url: "#",
+          title: "Create new flashcards",
+          url: "/create-flash-cards",
         },
         {
-          title: "Settings",
-          url: "#",
+          title: "Your flashcards",
+          url: "/create-flash-cards",
         },
       ],
     },
@@ -150,7 +150,7 @@ const data = {
       icon: Map,
     },
   ],
-}
+};
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
@@ -178,8 +178,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser />
       </SidebarFooter>
     </Sidebar>
-  )
+  );
 }

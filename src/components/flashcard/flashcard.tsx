@@ -28,6 +28,18 @@ export function Flashcard({
   direction,
   onFlip,
 }: FlashcardProps) {
+  const speakTerm = (term: string) => {
+    if ("speechSynthesis" in window) {
+      // Cancel any ongoing speech
+      window.speechSynthesis.cancel();
+      const justTerm = term.split("(")[0]; // dont read (v/n)
+
+      const utterance = new SpeechSynthesisUtterance(justTerm);
+      utterance.lang = "en-US";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
   return (
     <div
       className="mb-6 cursor-pointer"
@@ -55,15 +67,31 @@ export function Flashcard({
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
-            <button className="flex items-center gap-2 text-gray-700 hover:text-gray-900 transition-colors">
+            <button
+              className="flex items-center gap-2 text-gray-700 hover:text-gray-900 transition-colors"
+              onClick={(e) => e.stopPropagation()}
+            >
               <Lightbulb className="w-5 h-5" />
               <span className="font-medium">Get a hint</span>
             </button>
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" className="hover:bg-gray-100">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hover:bg-gray-100"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  speakTerm(flashcard.front);
+                }}
+              >
                 <Volume2 className="w-5 h-5 text-gray-600" />
               </Button>
-              <Button variant="ghost" size="icon" className="hover:bg-gray-100">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hover:bg-gray-100"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
               </Button>
             </div>
@@ -96,15 +124,20 @@ export function Flashcard({
         >
           {/* Header for back side */}
           <div className="flex items-center justify-between mb-8">
-            <button className="flex items-center gap-2 text-gray-700 hover:text-gray-900 transition-colors">
+            <button
+              className="flex items-center gap-2 text-gray-700 hover:text-gray-900 transition-colors"
+              onClick={(e) => e.stopPropagation()}
+            >
               <Lightbulb className="w-5 h-5" />
               <span className="font-medium">Get a hint</span>
             </button>
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" className="hover:bg-gray-100">
-                <Volume2 className="w-5 h-5 text-gray-600" />
-              </Button>
-              <Button variant="ghost" size="icon" className="hover:bg-gray-100">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hover:bg-gray-100"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
               </Button>
             </div>

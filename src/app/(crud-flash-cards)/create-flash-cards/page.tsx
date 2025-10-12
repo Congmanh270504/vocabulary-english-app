@@ -42,7 +42,7 @@ export default function CreateWords() {
   const router = useRouter();
 
   const [isPublic, setIsPublic] = useState(true);
-  const [cards, setCards] = useState<Word[]>([
+  const [words, setWords] = useState<Word[]>([
     {
       id: "1",
       term: "",
@@ -59,13 +59,13 @@ export default function CreateWords() {
     const handleKeyPress = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
-        addCard(cards.length);
+        addCard(words.length);
       }
     };
 
     window.addEventListener("keydown", handleKeyPress);
     return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [cards.length]);
+  }, [words.length]);
 
   const addCard = (afterIndex: number) => {
     const newCard: Word = {
@@ -77,11 +77,11 @@ export default function CreateWords() {
       createdAt: null,
       updatedAt: null,
     };
-    const newCards = [...cards];
+    const newCards = [...words];
     newCards.splice(afterIndex + 1, 0, newCard);
-    setCards(newCards);
+    setWords(newCards);
     setTimeout(() => {
-      setCards((prevCards) =>
+      setWords((prevCards) =>
         prevCards.map((card) =>
           card.id === newCard.id ? { ...card, isNew: false } : card
         )
@@ -90,14 +90,14 @@ export default function CreateWords() {
   };
 
   const updateCard = (id: string, field: keyof Word, value: string) => {
-    setCards(
-      cards.map((card) => (card.id === id ? { ...card, [field]: value } : card))
+    setWords(
+      words.map((word) => (word.id === id ? { ...word, [field]: value } : word))
     );
   };
 
   const deleteCard = (id: string) => {
-    if (cards.length > 1) {
-      setCards(cards.filter((card) => card.id !== id));
+    if (words.length > 1) {
+      setWords(words.filter((word) => word.id !== id));
     }
   };
 
@@ -111,7 +111,7 @@ export default function CreateWords() {
       createdAt: null,
       updatedAt: null,
     };
-    setCards([newCard]);
+    setWords([newCard]);
   };
   const handleCloseImport = () => setIsImport(!isImport);
 
@@ -125,14 +125,14 @@ export default function CreateWords() {
         userId: user.user?.id || "",
         createdAt: new Date(),
         updatedAt: new Date(),
-        cards,
+        words: words,
       };
       const createWord = await createFlashcardSet(list);
       if (createWord.status === 200) {
         toast.success(createWord.message);
-        // if (redirect) {
-        //   router.push("/Words");
-        // } else router.push(`/Words/practice/${createWord}`);
+        if (redirect) {
+          router.push(`/list-vocabulary/${createWord.listId}`);
+        } else router.push(`/Words/practice/${createWord}`);
       } else {
         toast.error(createWord.message);
       }
@@ -212,14 +212,14 @@ export default function CreateWords() {
             </div>
 
             <div className="space-y-0">
-              {cards.map((card, index) => (
-                <div key={card.id}>
+              {words.map((word, index) => (
+                <div key={word.id}>
                   <FlashcardItem
-                    card={card}
+                    card={word}
                     index={index + 1}
                     onUpdate={updateCard}
                     onDelete={deleteCard}
-                    isNew={card.isNew}
+                    isNew={word.isNew}
                   />
                   <AddCardButton onAdd={() => addCard(index)} />
                 </div>
