@@ -30,6 +30,7 @@ import { createFlashcardSet } from "@/actions/flashcard";
 import { SignIn, useUser } from "@clerk/nextjs";
 import { AddCardButton } from "@/components/flashcard/create/add-card-button";
 import { FlashcardItem } from "@/components/flashcard/create/flashcard-item";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function CreateWords() {
   const user = useUser();
@@ -40,20 +41,23 @@ export default function CreateWords() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
   const [isPublic, setIsPublic] = useState(true);
   const [words, setWords] = useState<Word[]>([
     {
-      id: "1",
+      id: Date.now().toString(),
       term: "",
       definition: "",
-      isNew: null,
+      isNew: true,
       listId: "",
       createdAt: null,
       updatedAt: null,
     },
   ]);
   const [isImport, setIsImport] = useState(false);
+  const [errorCards, setErrorCards] = useState<Set<string>>(new Set());
+  const [titleError, setTitleError] = useState(false);
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
@@ -93,6 +97,22 @@ export default function CreateWords() {
     setWords(
       words.map((word) => (word.id === id ? { ...word, [field]: value } : word))
     );
+
+    // Clear error for this card if both fields are now filled
+    if (errorCards.has(id)) {
+      const updatedWord = words.find((word) => word.id === id);
+      if (updatedWord) {
+        const termValue = field === "term" ? value : updatedWord.term;
+        const definitionValue =
+          field === "definition" ? value : updatedWord.definition;
+
+        if (termValue.trim() && definitionValue.trim()) {
+          const newErrorCards = new Set(errorCards);
+          newErrorCards.delete(id);
+          setErrorCards(newErrorCards);
+        }
+      }
+    }
   };
 
   const deleteCard = (id: string) => {
@@ -115,53 +135,162 @@ export default function CreateWords() {
   };
   const handleCloseImport = () => setIsImport(!isImport);
 
+  const handleImportCards = (
+    importedCards: { word: string; definition: string }[]
+  ) => {
+    // Convert imported cards to Word format
+    const newWords: Word[] = importedCards.map((card, index) => ({
+      id: (Date.now() + index).toString(),
+      term: card.word,
+      definition: card.definition,
+      isNew: true,
+      listId: "",
+      createdAt: null,
+      updatedAt: null,
+    }));
+
+    // Add imported cards to existing words (replace empty cards or append)
+    if (
+      words.length === 1 &&
+      words[0].term === "" &&
+      words[0].definition === ""
+    ) {
+      // Replace the single empty card
+      setWords(newWords);
+    } else {
+      // Append to existing cards
+      setWords((prevWords) => [...prevWords, ...newWords]);
+    }
+
+    // Mark cards as not new after animation
+    setTimeout(() => {
+      setWords((prevWords) =>
+        prevWords.map((word) =>
+          newWords.some((newWord) => newWord.id === word.id)
+            ? { ...word, isNew: false }
+            : word
+        )
+      );
+    }, 500);
+  };
+
+  const validateForm = () => {
+    // Clear previous errors
+    setErrorCards(new Set());
+    setTitleError(false);
+
+    // Check if title is provided
+    if (!title.trim()) {
+      setTitleError(true);
+      // Scroll to title input
+      const titleElement = document.querySelector(
+        '[data-element="title-input"]'
+      );
+      if (titleElement) {
+        titleElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        // Focus the title input after scrolling
+        setTimeout(() => {
+          const titleInput = titleElement as HTMLInputElement;
+          titleInput.focus();
+        }, 300);
+      }
+      toast.error("Please enter a title");
+      return false;
+    }
+
+    // Find invalid cards (missing term or definition)
+    const invalidCardIds = new Set<string>();
+    const validWords = [];
+
+    words.forEach((word) => {
+      const hasValidTerm = word.term.trim();
+      const hasValidDefinition = word.definition.trim();
+
+      if (hasValidTerm && hasValidDefinition) {
+        validWords.push(word);
+      } else if (hasValidTerm || hasValidDefinition) {
+        // Card has one field but missing the other - mark as error
+        invalidCardIds.add(word.id);
+      }
+      // Cards with both fields empty are ignored (not counted as errors)
+    });
+
+    if (invalidCardIds.size > 0) {
+      setErrorCards(invalidCardIds);
+
+      // Scroll to first error card
+      const firstErrorId = Array.from(invalidCardIds)[0];
+      const errorElement = document.querySelector(
+        `[data-card-id="${firstErrorId}"]`
+      );
+      if (errorElement) {
+        errorElement.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      toast.error(
+        `Please complete ${invalidCardIds.size} card(s) with missing information`
+      );
+      return false;
+    }
+
+    if (validWords.length === 0) {
+      toast.error("Please add at least one card with both term and definition");
+      return false;
+    }
+
+    return true;
+  };
+
   const handleCreateWordSet = async (redirect: boolean) => {
+    if (!validateForm()) {
+      return;
+    }
+
     try {
+      setIsLoading(true);
+
+      // Filter out only valid words for submission
+      const validWords = words.filter(
+        (word) => word.term.trim() && word.definition.trim()
+      );
+
       const list: ListWithCard = {
         id: "",
-        title,
-        description,
+        title: title.trim(),
+        description: description.trim(),
         isPublic,
         userId: user.user?.id || "",
         createdAt: new Date(),
         updatedAt: new Date(),
-        words: words,
+        words: validWords,
       };
+
       const createWord = await createFlashcardSet(list);
       if (createWord.status === 200) {
         toast.success(createWord.message);
         if (redirect) {
           router.push(`/list-vocabulary/${createWord.listId}`);
-        } else router.push(`/Words/practice/${createWord}`);
+        } else {
+          router.push(`/list-vocabulary/learn/${createWord.listId}`);
+        }
       } else {
         toast.error(createWord.message);
       }
     } catch (error) {
       console.error(error);
       toast.error("Error creating Word set");
-      return;
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="h-full bg-gray-50">
       <div className="max-w-6xl mx-auto px-6 py-8">
-        <div className="sticky z-10 top-5 flex items-center justify-between mb-8 border rounded-lg bg-white px-6 py-4 shadow-md">
+        <div className="flex items-center justify-between mb-8 border rounded-lg bg-white px-6 py-4 shadow-md">
           <h1 className="text-3xl font-bold text-gray-900">
             Create a new Word set
           </h1>
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-              onClick={() => handleCreateWordSet(false)}
-            >
-              Create
-            </Button>
-            <Button className="bg-blue-600 hover:bg-blue-700 shadow-md">
-              Create and practice
-            </Button>
-          </div>
         </div>
 
         <div className="flex items-center gap-3 mb-8 text-sm text-gray-600">
@@ -175,10 +304,20 @@ export default function CreateWords() {
 
         <div className="space-y-6 mb-8">
           <Input
+            data-element="title-input"
             placeholder="Title"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="text-lg font-medium bg-white border-gray-200 focus-visible:ring-2 focus-visible:ring-blue-500 transition-all"
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (titleError && e.target.value.trim()) {
+                setTitleError(false);
+              }
+            }}
+            className={`text-lg font-medium bg-white transition-all focus-visible:ring-2 ${
+              titleError
+                ? "border-red-500 focus-visible:ring-red-500"
+                : "border-gray-200 focus-visible:ring-blue-500"
+            }`}
           />
 
           <Textarea
@@ -190,7 +329,10 @@ export default function CreateWords() {
         </div>
 
         {isImport ? (
-          <ImportFlashcardList handleCloseImport={handleCloseImport} />
+          <ImportFlashcardList
+            handleCloseImport={handleCloseImport}
+            onImport={handleImportCards}
+          />
         ) : (
           <div>
             <div className="flex items-center justify-between mb-6">
@@ -203,6 +345,14 @@ export default function CreateWords() {
                   <Plus className="w-4 h-4" />
                   Import
                 </Button>
+                <Button
+                  className="gap-2 hover:bg-gray-100 transition-colors"
+                  variant="outline"
+                  onClick={() => addCard(words.length - 1)}
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Card
+                </Button>
               </div>
 
               <div className="flex items-center gap-2">
@@ -213,17 +363,49 @@ export default function CreateWords() {
 
             <div className="space-y-0">
               {words.map((word, index) => (
-                <div key={word.id}>
+                <div key={word.id} data-card-id={word.id}>
                   <FlashcardItem
                     card={word}
                     index={index + 1}
                     onUpdate={updateCard}
                     onDelete={deleteCard}
                     isNew={word.isNew}
+                    hasError={errorCards.has(word.id)}
                   />
                   <AddCardButton onAdd={() => addCard(index)} />
                 </div>
               ))}
+            </div>
+            <div className="flex items-center gap-3 justify-end mt-3">
+              <Button
+                variant="ghost"
+                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                disabled={isLoading}
+                onClick={() => handleCreateWordSet(true)}
+              >
+                {isLoading ? (
+                  <>
+                    <Spinner className="mr-2" />
+                    Creating...
+                  </>
+                ) : (
+                  "Create"
+                )}
+              </Button>
+              <Button
+                className="bg-blue-600 hover:bg-blue-700 shadow-md"
+                disabled={isLoading}
+                onClick={() => handleCreateWordSet(false)}
+              >
+                {isLoading ? (
+                  <>
+                    <Spinner className="mr-2" />
+                    Creating...
+                  </>
+                ) : (
+                  "Create and practice"
+                )}
+              </Button>
             </div>
           </div>
         )}

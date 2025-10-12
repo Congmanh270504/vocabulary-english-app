@@ -13,6 +13,7 @@ interface FlashcardItemProps {
   onUpdate: (id: string, field: keyof Word, value: string) => void;
   onDelete: (id: string) => void;
   isNew?: boolean | null;
+  hasError?: boolean;
 }
 
 export function FlashcardItem({
@@ -21,6 +22,7 @@ export function FlashcardItem({
   onUpdate,
   onDelete,
   isNew = false,
+  hasError = false,
 }: FlashcardItemProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isAnimating, setIsAnimating] = useState(isNew);
@@ -39,7 +41,9 @@ export function FlashcardItem({
       onMouseLeave={() => setIsHovered(false)}
     >
       <div
-        className={`bg-white rounded-lg border border-gray-200 shadow-sm transition-all duration-300 hover:shadow-md ${
+        className={`bg-white rounded-lg border shadow-sm transition-all duration-300 hover:shadow-md ${
+          hasError ? "border-red-500 bg-red-50" : "border-gray-200"
+        } ${
           isAnimating
             ? "animate-in fade-in slide-in-from-top-4 duration-500"
             : ""
@@ -75,10 +79,21 @@ export function FlashcardItem({
               placeholder="Enter term"
               value={card.term}
               onChange={(e) => onUpdate(card.id, "term", e.target.value)}
-              className="border-0 bg-gray-50 focus-visible:ring-1 focus-visible:ring-blue-500 transition-all resize-none min-h-[60px]"
+              className={`border-0 focus-visible:ring-1 transition-all resize-none min-h-[60px] ${
+                hasError && !card.term.trim()
+                  ? "bg-red-100 focus-visible:ring-red-500"
+                  : "bg-gray-50 focus-visible:ring-blue-500"
+              }`}
             />
-            <p className="text-xs text-gray-400 uppercase tracking-wide">
-              TERM
+            <p
+              className={`text-xs uppercase tracking-wide ${
+                hasError && !card.term.trim() ? "text-red-500" : "text-gray-400"
+              }`}
+            >
+              TERM{" "}
+              {hasError && !card.term.trim() && (
+                <span className="text-red-500">*</span>
+              )}
             </p>
           </div>
 
@@ -90,10 +105,23 @@ export function FlashcardItem({
                 onChange={(e) =>
                   onUpdate(card.id, "definition", e.target.value)
                 }
-                className="border-0 bg-gray-50 focus-visible:ring-1 focus-visible:ring-blue-500 transition-all resize-none min-h-[60px]"
+                className={`border-0 focus-visible:ring-1 transition-all resize-none min-h-[60px] ${
+                  hasError && !card.definition.trim()
+                    ? "bg-red-100 focus-visible:ring-red-500"
+                    : "bg-gray-50 focus-visible:ring-blue-500"
+                }`}
               />
-              <p className="text-xs text-gray-400 uppercase tracking-wide">
-                DEFINITION
+              <p
+                className={`text-xs uppercase tracking-wide ${
+                  hasError && !card.definition.trim()
+                    ? "text-red-500"
+                    : "text-gray-400"
+                }`}
+              >
+                DEFINITION{" "}
+                {hasError && !card.definition.trim() && (
+                  <span className="text-red-500">*</span>
+                )}
               </p>
             </div>
           </div>

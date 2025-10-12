@@ -13,11 +13,15 @@ type ParsedCard = {
   definition: string;
 };
 
+interface ImportFlashcardListProps {
+  handleCloseImport: () => void;
+  onImport: (cards: ParsedCard[]) => void;
+}
+
 export default function ImportFlashcardList({
   handleCloseImport,
-}: {
-  handleCloseImport: () => void;
-}) {
+  onImport,
+}: ImportFlashcardListProps) {
   const [inputText, setInputText] = useState("");
   const [termDelimiter, setTermDelimiter] = useState("tab");
   const [cardDelimiter, setCardDelimiter] = useState("newline");
@@ -84,10 +88,7 @@ export default function ImportFlashcardList({
         ? currentCustomCardDelimiter
         : "\n"; // default fallback
 
-    console.log("cardSeparator:", cardSeparator);
-
     const lines = text.split(cardSeparator);
-    console.log("lines:", lines);
     const cards: ParsedCard[] = [];
 
     lines.forEach((line) => {
@@ -133,21 +134,20 @@ export default function ImportFlashcardList({
   };
 
   const handleTermDelimiterChange = (value: string) => {
-    console.log("Term delimiter changed:", value);
     setTermDelimiter(value);
-    console.log("Custom term delimiter:", inputText);
     parseInput(inputText, value);
   };
 
   const handleCardDelimiterChange = (value: string) => {
-    console.log("Card delimiter changed:", value);
     setCardDelimiter(value);
-    console.log("Custom card delimiter:", inputText);
     parseInput(inputText, undefined, value);
   };
 
   const handleImport = () => {
-    console.log("Importing flashcards:", parsedCards);
+    if (parsedCards.length > 0) {
+      onImport(parsedCards);
+      handleCloseImport();
+    }
   };
 
   const handleCustomDelimiterChange = (
@@ -329,7 +329,11 @@ export default function ImportFlashcardList({
         </div>
 
         <div className="flex justify-end gap-3 mt-6">
-          <Button variant="outline" className="px-6">
+          <Button
+            variant="outline"
+            className="px-6"
+            onClick={handleCloseImport}
+          >
             Cancel Import
           </Button>
           <Button

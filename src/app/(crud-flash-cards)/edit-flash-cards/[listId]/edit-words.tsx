@@ -26,6 +26,7 @@ import { updateFlashcardSet } from "@/actions/flashcard";
 import { SignIn, useUser } from "@clerk/nextjs";
 import { AddCardButton } from "@/components/flashcard/create/add-card-button";
 import { FlashcardItem } from "@/components/flashcard/create/flashcard-item";
+import { Spinner } from "@/components/ui/spinner";
 
 interface EditWordsProps {
   listId: string;
@@ -46,11 +47,14 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
   }));
   const [cards, setCards] = useState<Word[]>(wordsWithClientIds);
   const [isImport, setIsImport] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorCards, setErrorCards] = useState<Set<string>>(new Set());
+  const [titleError, setTitleError] = useState(false);
   const [originalData] = useState<ListWithCard>({
     ...initialData,
     words: wordsWithClientIds,
   });
-  
+
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -102,6 +106,22 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
     setCards(
       cards.map((card) => (card.id === id ? { ...card, [field]: value } : card))
     );
+
+    // Clear error for this card if both fields are now filled
+    if (errorCards.has(id)) {
+      const updatedCard = cards.find((card) => card.id === id);
+      if (updatedCard) {
+        const termValue = field === "term" ? value : updatedCard.term;
+        const definitionValue =
+          field === "definition" ? value : updatedCard.definition;
+
+        if (termValue.trim() && definitionValue.trim()) {
+          const newErrorCards = new Set(errorCards);
+          newErrorCards.delete(id);
+          setErrorCards(newErrorCards);
+        }
+      }
+    }
   };
 
   const deleteCard = (id: string) => {
@@ -125,27 +145,119 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
 
   const handleCloseImport = () => setIsImport(!isImport);
 
-  const handleUpdateWordSet = async (redirect: boolean) => {
-    try {
-      // Filter out empty cards
-      const validCards = cards.filter(
-        (card) => card.term.trim() || card.definition.trim()
+  const handleImportCards = (
+    importedCards: { word: string; definition: string }[]
+  ) => {
+    // Convert imported cards to Word format
+    const newWords: Word[] = importedCards.map((card, index) => ({
+      id: (Date.now() + index).toString(),
+      term: card.word,
+      definition: card.definition,
+      isNew: true,
+      listId: listId,
+      createdAt: null,
+      updatedAt: null,
+    }));
+
+    // Add imported cards to existing cards
+    setCards((prevCards) => [...prevCards, ...newWords]);
+
+    // Mark cards as not new after animation
+    setTimeout(() => {
+      setCards((prevCards) =>
+        prevCards.map((card) =>
+          newWords.some((newCard) => newCard.id === card.id)
+            ? { ...card, isNew: false }
+            : card
+        )
       );
+    }, 500);
+  };
 
-      if (validCards.length === 0) {
-        toast.error("Please add at least one card with content");
-        return;
+  const validateForm = () => {
+    // Clear previous errors
+    setErrorCards(new Set());
+    setTitleError(false);
+
+    // Check if title is provided
+    if (!title.trim()) {
+      setTitleError(true);
+      // Scroll to title input
+      const titleElement = document.querySelector(
+        '[data-element="title-input"]'
+      );
+      if (titleElement) {
+        titleElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        // Focus the title input after scrolling
+        setTimeout(() => {
+          const titleInput = titleElement as HTMLInputElement;
+          titleInput.focus();
+        }, 300);
+      }
+      toast.error("Please enter a title");
+      return false;
+    }
+
+    // Find invalid cards (missing term or definition)
+    const invalidCardIds = new Set<string>();
+    const validCards = [];
+
+    cards.forEach((card) => {
+      const hasValidTerm = card.term.trim();
+      const hasValidDefinition = card.definition.trim();
+
+      if (hasValidTerm && hasValidDefinition) {
+        validCards.push(card);
+      } else if (hasValidTerm || hasValidDefinition) {
+        // Card has one field but missing the other - mark as error
+        invalidCardIds.add(card.id);
+      }
+      // Cards with both fields empty are ignored (not counted as errors)
+    });
+
+    if (invalidCardIds.size > 0) {
+      setErrorCards(invalidCardIds);
+
+      // Scroll to first error card
+      const firstErrorId = Array.from(invalidCardIds)[0];
+      const errorElement = document.querySelector(
+        `[data-card-id="${firstErrorId}"]`
+      );
+      if (errorElement) {
+        errorElement.scrollIntoView({ behavior: "smooth", block: "center" });
       }
 
-      if (!title.trim()) {
-        toast.error("Please enter a title");
-        return;
-      }
+      toast.error(
+        `Please complete ${invalidCardIds.size} card(s) with missing information`
+      );
+      return false;
+    }
+
+    if (validCards.length === 0) {
+      toast.error("Please add at least one card with both term and definition");
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleUpdateWordSet = async (redirect: boolean) => {
+    if (!validateForm()) {
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+
+      // Filter out only valid cards for submission
+      const validCards = cards.filter(
+        (card) => card.term.trim() && card.definition.trim()
+      );
 
       const updatedList: ListWithCard = {
         id: listId,
-        title,
-        description,
+        title: title.trim(),
+        description: description.trim(),
         isPublic,
         userId: user.user?.id || "",
         createdAt: originalData?.createdAt || new Date(),
@@ -167,6 +279,8 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
     } catch (error) {
       console.error(error);
       toast.error("Error updating Word set");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -189,15 +303,31 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
             <Button
               variant="ghost"
               className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              disabled={isLoading}
               onClick={() => handleUpdateWordSet(true)}
             >
-              Save
+              {isLoading ? (
+                <>
+                  <Spinner className="mr-2" />
+                  Saving...
+                </>
+              ) : (
+                "Save"
+              )}
             </Button>
             <Button
               className="bg-blue-600 hover:bg-blue-700 shadow-md"
+              disabled={isLoading}
               onClick={() => handleUpdateWordSet(false)}
             >
-              Save and practice
+              {isLoading ? (
+                <>
+                  <Spinner className="mr-2" />
+                  Saving...
+                </>
+              ) : (
+                "Save and practice"
+              )}
             </Button>
           </div>
         </div>
@@ -227,10 +357,20 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
 
         <div className="space-y-6 mb-8">
           <Input
+            data-element="title-input"
             placeholder="Title"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="text-lg font-medium bg-white border-gray-200 focus-visible:ring-2 focus-visible:ring-blue-500 transition-all"
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (titleError && e.target.value.trim()) {
+                setTitleError(false);
+              }
+            }}
+            className={`text-lg font-medium bg-white transition-all focus-visible:ring-2 ${
+              titleError
+                ? "border-red-500 focus-visible:ring-red-500"
+                : "border-gray-200 focus-visible:ring-blue-500"
+            }`}
           />
 
           <Textarea
@@ -242,7 +382,10 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
         </div>
 
         {isImport ? (
-          <ImportFlashcardList handleCloseImport={handleCloseImport} />
+          <ImportFlashcardList
+            handleCloseImport={handleCloseImport}
+            onImport={handleImportCards}
+          />
         ) : (
           <div>
             <div className="flex items-center justify-between mb-6">
@@ -265,13 +408,14 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
 
             <div className="space-y-0">
               {cards.map((card, index) => (
-                <div key={card.id}>
+                <div key={card.id} data-card-id={card.id}>
                   <FlashcardItem
                     card={card}
                     index={index + 1}
                     onUpdate={updateCard}
                     onDelete={deleteCard}
                     isNew={card.isNew}
+                    hasError={errorCards.has(card.id)}
                   />
                   <AddCardButton onAdd={() => addCard(index)} />
                 </div>
