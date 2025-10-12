@@ -128,13 +128,13 @@ export default function CreateWords() {
         cards,
       };
       const createWord = await createFlashcardSet(list);
-      if (createWord) {
-        toast.success(createWord);
+      if (createWord.status === 200) {
+        toast.success(createWord.message);
         // if (redirect) {
         //   router.push("/Words");
         // } else router.push(`/Words/practice/${createWord}`);
       } else {
-        toast.error("Error creating Word set");
+        toast.error(createWord.message);
       }
     } catch (error) {
       console.error(error);

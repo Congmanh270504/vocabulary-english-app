@@ -10,13 +10,20 @@ export async function createFlashcardSet(flashcardSet: ListWithCard) {
     const { userId } = await auth();
 
     if (!userId) {
-      return null;
+      return { status: 401, message: "Unauthorized" };
+    }
+    const user = await prisma.user.findUnique({
+      where: { clerkId: userId },
+    });
+
+    if (!user) {
+      return { status: 404, message: "User not found" };
     }
 
     await prisma.list.create({
       data: {
         title: flashcardSet.title,
-        userId: userId,
+        userId: user.id,
         words: {
           create: flashcardSet.cards.map((card) => ({
             term: card.term,
@@ -25,7 +32,7 @@ export async function createFlashcardSet(flashcardSet: ListWithCard) {
         },
       },
     });
-    return "Created flashcard set successfully";
+    return { status: 200, message: "Created flashcard set successfully" };
   } catch (error) {
     console.log("Error creating flashcard set:", error);
     throw error;
