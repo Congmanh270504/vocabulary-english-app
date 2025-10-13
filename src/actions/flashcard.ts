@@ -18,7 +18,7 @@ export async function createFlashcardSet(flashcardSet: ListWithCard) {
     if (!user) {
       return { status: 404, message: "User not found" };
     }
-    
+
     const data = await prisma.list.create({
       data: {
         title: flashcardSet.title,
@@ -38,7 +38,7 @@ export async function createFlashcardSet(flashcardSet: ListWithCard) {
     };
   } catch (error) {
     console.log("Error creating flashcard set:", error);
-    throw error;
+    return { status: 500, message: "Internal server error" };
   }
 }
 

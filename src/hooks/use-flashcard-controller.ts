@@ -1,52 +1,54 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { FlashcardData } from "../components/flashcard/flashcard";
+import { useState, useEffect, useRef } from "react";
+interface FlashcardData {
+  id: number;
+  front: string;
+  back: string;
+  wordId?: string;
+  isStarred?: boolean;
+}
 
-const initialFlashcards = [
-  {
-    id: 1,
-    front: "criteria (a)",
-    back: "a standard or principle by which something is judged or decided",
-  },
-  {
-    id: 2,
-    front: "hypothesis (n)",
-    back: "a proposed explanation made on the basis of limited evidence",
-  },
-  {
-    id: 3,
-    front: "analyze (v)",
-    back: "to examine methodically by separating into parts and studying their interrelations",
-  },
-  {
-    id: 4,
-    front: "methodology (n)",
-    back: "a system of methods used in a particular area of study or activity",
-  },
-  {
-    id: 5,
-    front: "empirical (adj)",
-    back: "based on observation or experience rather than theory or pure logic",
-  },
-  {
-    id: 6,
-    front: "paradigm (n)",
-    back: "a typical example or pattern of something; a model",
-  },
-];
-
-export function useFlashcardController() {
+export function useFlashcardController(customFlashcards: FlashcardData[]) {
   const [flashcards, setFlashcards] =
-    useState<FlashcardData[]>(initialFlashcards);
+    useState<FlashcardData[]>(customFlashcards);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState<"left" | "right">("right");
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isCardChanging, setIsCardChanging] = useState(false);
+  const prevCustomFlashcards = useRef<FlashcardData[] | undefined>(undefined);
 
   const totalCards = flashcards.length;
+
+  // Update flashcards when customFlashcards prop changes (with deep comparison)
+  useEffect(() => {
+    if (customFlashcards && customFlashcards.length > 0) {
+      // Only update if data actually changed
+      const hasChanged =
+        !prevCustomFlashcards.current ||
+        customFlashcards.length !== prevCustomFlashcards.current.length ||
+        customFlashcards.some(
+          (card, index) =>
+            !prevCustomFlashcards.current?.[index] ||
+            card.id !== prevCustomFlashcards.current[index].id ||
+            card.front !== prevCustomFlashcards.current[index].front ||
+            card.back !== prevCustomFlashcards.current[index].back ||
+            card.wordId !== prevCustomFlashcards.current[index].wordId ||
+            card.isStarred !== prevCustomFlashcards.current[index].isStarred
+        );
+
+      if (hasChanged) {
+        setFlashcards(customFlashcards);
+        setCurrentIndex(0);
+        setProgress(0);
+        setIsFlipped(false);
+        setIsPlaying(false);
+        prevCustomFlashcards.current = customFlashcards;
+      }
+    }
+  }, [customFlashcards]);
 
   const goToNext = () => {
     if (currentIndex < totalCards - 1) {
@@ -92,7 +94,7 @@ export function useFlashcardController() {
   };
 
   const handleRestart = () => {
-    setFlashcards(initialFlashcards);
+    setFlashcards(customFlashcards);
     setCurrentIndex(0);
     setDirection("right");
     setProgress(0);

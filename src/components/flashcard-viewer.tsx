@@ -1,12 +1,34 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useFlashcardController } from "@/hooks/use-flashcard-controller";
 import { Flashcard } from "@/components/flashcard/flashcard";
 import { ControlBar } from "@/components/flashcard/control-bar";
 import { SettingsModal } from "@/components/flashcard/settings-modal";
+import { setStarWord } from "@/actions/star";
+import { useAuth } from "@clerk/nextjs";
+import { useStarContext } from "@/app/list-vocabulary/[listId]/layout-list-vocabulary";
+import { ListWithWordsAndStars } from "@/types/flashcard";
 
-export default function FlashcardViewer() {
+interface FlashcardViewerProps {
+  listWords: ListWithWordsAndStars;
+}
+
+export default function FlashcardViewer({ listWords }: FlashcardViewerProps) {
+  const { userId } = useAuth();
+  const { starStates, updateStarState } = useStarContext();
+
+  // Convert database data to flashcard format - KHÔNG include starStates để tránh restart
+  const initialData = useMemo(() => {
+    return listWords?.words?.map((word, index) => ({
+      id: index + 1, // Use index-based id for compatibility
+      front: word.term,
+      back: word.definition,
+      wordId: word.id, // Include wordId for star functionality
+      isStarred: word.stars.length > 0, // Sử dụng initial star state từ database
+    }));
+  }, [listWords]); // Chỉ depend on listWords, KHÔNG depend on starStates
+
   // Use the custom hook for flashcard logic
   const {
     flashcards,
@@ -23,7 +45,18 @@ export default function FlashcardViewer() {
     handleRestart,
     handleFlip,
     togglePlay,
-  } = useFlashcardController();
+  } = useFlashcardController(initialData);
+
+  // Use flashcards with shared star states - cập nhật star state từ context
+  const flashcardsWithSharedStars = useMemo(() => {
+    return flashcards.map((card) => ({
+      ...card,
+      isStarred:
+        starStates[card.wordId || ""] !== undefined
+          ? starStates[card.wordId || ""]
+          : card.isStarred, // Fallback to original state nếu chưa có trong context
+    }));
+  }, [flashcards, starStates]);
 
   // UI state
   const [trackProgress, setTrackProgress] = useState(false);
@@ -34,6 +67,40 @@ export default function FlashcardViewer() {
   const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Star functionality handler
+  const handleStar = async (wordId: string, currentStarredState: boolean) => {
+    if (!userId) return;
+
+    // Optimistic update - cập nhật UI ngay lập tức
+    const newStarState = !currentStarredState;
+    updateStarState(wordId, newStarState);
+
+    try {
+      await setStarWord(wordId, newStarState, userId);
+      // Thành công - state đã được update
+    } catch (error) {
+      console.error("Error toggling star:", error);
+      // Nếu fail thì revert lại state cũ
+      updateStarState(wordId, currentStarredState);
+    }
+  };
+
+  // Audio functionality handler
+  const handleAudio = () => {
+    if (!textToSpeech) return;
+
+    const currentCard = flashcardsWithSharedStars[currentIndex];
+    if (!currentCard) return;
+
+    const textToSpeak = isFlipped ? currentCard.back : currentCard.front;
+
+    if ("speechSynthesis" in window) {
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.lang = frontLanguage === "English" ? "en-US" : "vi-VN";
+      speechSynthesis.speak(utterance);
+    }
+  };
 
   // Handlers for UI components
   const handleFullscreen = async () => {
@@ -99,13 +166,15 @@ export default function FlashcardViewer() {
     >
       {/* Flashcard Component */}
       <Flashcard
-        flashcard={flashcards[currentIndex]}
+        flashcard={flashcardsWithSharedStars[currentIndex]}
         isFlipped={isFlipped}
         isPlaying={isPlaying}
         progress={progress}
         isCardChanging={isCardChanging}
         direction={direction}
         onFlip={handleFlip}
+        onStar={handleStar}
+        onAudio={handleAudio}
       />
 
       {/* Control Bar Component */}

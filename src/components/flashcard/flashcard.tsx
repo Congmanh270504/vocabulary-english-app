@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Lightbulb, Volume2, Star } from "lucide-react";
 
@@ -7,6 +8,8 @@ interface FlashcardData {
   id: number;
   front: string;
   back: string;
+  wordId?: string; // ID từ database để handle star
+  isStarred?: boolean; // Trạng thái star
 }
 
 interface FlashcardProps {
@@ -17,6 +20,8 @@ interface FlashcardProps {
   isCardChanging: boolean;
   direction: "left" | "right";
   onFlip: () => void;
+  onStar?: (wordId: string, isStarred: boolean) => void; // Callback để handle star
+  onAudio?: () => void; // Callback để handle audio
 }
 
 export function Flashcard({
@@ -27,19 +32,51 @@ export function Flashcard({
   isCardChanging,
   direction,
   onFlip,
+  onStar,
+  onAudio,
 }: FlashcardProps) {
-  const speakTerm = (term: string) => {
-    if ("speechSynthesis" in window) {
-      // Cancel any ongoing speech
-      window.speechSynthesis.cancel();
-      const justTerm = term.split("(")[0]; // dont read (v/n)
-
-      const utterance = new SpeechSynthesisUtterance(justTerm);
-      utterance.lang = "en-US";
-      utterance.rate = 0.9;
-      window.speechSynthesis.speak(utterance);
+  const handleStar = () => {
+    if (flashcard.wordId && onStar) {
+      onStar(flashcard.wordId, flashcard.isStarred || false);
     }
   };
+
+  const handleAudio = () => {
+    if (onAudio) {
+      onAudio();
+    }
+  };
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Không trigger khi đang focus vào input/textarea
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      switch (e.key.toLowerCase()) {
+        case " ": // Space - Flip
+          e.preventDefault();
+          onFlip();
+          break;
+        case "s": // S - Star
+          e.preventDefault();
+          handleStar();
+          break;
+        case "a": // A - Audio
+          e.preventDefault();
+          handleAudio();
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyPress);
+    return () => window.removeEventListener("keydown", handleKeyPress);
+  }, [flashcard, onFlip, onStar, onAudio]);
   return (
     <div
       className="mb-6 cursor-pointer"
@@ -81,7 +118,7 @@ export function Flashcard({
                 className="hover:bg-gray-100"
                 onClick={(e) => {
                   e.stopPropagation();
-                  speakTerm(flashcard.front);
+                  handleAudio();
                 }}
               >
                 <Volume2 className="w-5 h-5 text-gray-600" />
@@ -89,10 +126,21 @@ export function Flashcard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="hover:bg-gray-100"
-                onClick={(e) => e.stopPropagation()}
+                className={`hover:bg-gray-100 transition-colors ${
+                  flashcard.isStarred ? "text-yellow-400" : "text-gray-400"
+                }`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleStar();
+                }}
               >
-                <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                <Star
+                  className={`w-5 h-5 transition-colors ${
+                    flashcard.isStarred
+                      ? "text-yellow-400 fill-yellow-400"
+                      : "text-gray-400 hover:text-yellow-300"
+                  }`}
+                />
               </Button>
             </div>
           </div>
@@ -135,10 +183,21 @@ export function Flashcard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="hover:bg-gray-100"
-                onClick={(e) => e.stopPropagation()}
+                className={`hover:bg-gray-100 transition-colors ${
+                  flashcard.isStarred ? "text-yellow-400" : "text-gray-400"
+                }`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleStar();
+                }}
               >
-                <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                <Star
+                  className={`w-5 h-5 transition-colors ${
+                    flashcard.isStarred
+                      ? "text-yellow-400 fill-yellow-400"
+                      : "text-gray-400 hover:text-yellow-300"
+                  }`}
+                />
               </Button>
             </div>
           </div>

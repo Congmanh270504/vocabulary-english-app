@@ -3,6 +3,11 @@ import React, { Suspense } from "react";
 import Menu from "./menu";
 import FlashcardViewer from "@/components/flashcard-viewer";
 import ListWords from "./list-words";
+import LayoutListVocabulary from "./layout-list-vocabulary";
+import prisma from "@/lib/prisma";
+import { ListWithWordsAndStars } from "@/types/flashcard";
+import { currentUser } from "@clerk/nextjs/server";
+import { SignIn } from "@clerk/nextjs";
 interface PageProps {
   params: Promise<{
     listId: string;
@@ -11,23 +16,63 @@ interface PageProps {
 
 const Page = async ({ params }: PageProps) => {
   const { listId } = await params;
+  const user = await currentUser();
+  if (!user) return <SignIn />;
+
+  const userData = await prisma.user.findUnique({
+    where: { clerkId: user.id },
+  });
+  if (!userData) {
+    return <div>No User Data Found</div>;
+  }
+
+  const listWords = await prisma.list.findUnique({
+    where: { id: listId },
+    include: {
+      words: {
+        include: {
+          stars: {
+            where: {
+              userId: userData.id, // Chỉ lấy stars của current user
+            },
+          },
+        },
+      },
+      user: true, // User tạo ra list
+    },
+  });
+
+  if (!listWords) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-800 mb-4">
+            List not found
+          </h1>
+          <p className="text-gray-600">
+            The vocabulary list you're looking for doesn't exist.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Suspense fallback={<SpinnerCustom />}>
       <main className="h-full bg-gradient-to-br from-slate-50 to-slate-100 p-8">
-        <div className="w-full">
+        <LayoutListVocabulary listWords={listWords}>
           <div className="mb-6">
             <Menu />
           </div>
 
           <div className="mb-6">
-            <FlashcardViewer />
+            <FlashcardViewer listWords={listWords} />
           </div>
 
           <div className="mb-6">
-            <ListWords />
+            <ListWords listWords={listWords} userId={user.id} />
           </div>
-        </div>
+        </LayoutListVocabulary>
       </main>
     </Suspense>
   );

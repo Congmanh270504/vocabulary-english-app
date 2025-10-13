@@ -51,10 +51,7 @@ export function KeyboardShortcuts({
               <span className="text-gray-700">Star</span>
               <Kbd>S</Kbd>
             </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-700">Edit</span>
-              <Kbd>E</Kbd>
-            </div>
+          
             <div className="flex items-center justify-between text-sm">
               <span className="text-gray-700">Shuffle</span>
               <Kbd>H</Kbd>
@@ -63,14 +60,7 @@ export function KeyboardShortcuts({
               <span className="text-gray-700">Audio</span>
               <Kbd>A</Kbd>
             </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-700">Answer with term</span>
-              <Kbd>T</Kbd>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-700">Answer with definition</span>
-              <Kbd>D</Kbd>
-            </div>
+          
           </div>
         </div>
       )}
