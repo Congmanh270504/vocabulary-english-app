@@ -88,17 +88,35 @@ export default function FlashcardViewer({ listWords }: FlashcardViewerProps) {
 
   // Audio functionality handler
   const handleAudio = () => {
-    if (!textToSpeech) return;
+    console.log("handleAudio called", { currentIndex });
 
     const currentCard = flashcardsWithSharedStars[currentIndex];
-    if (!currentCard) return;
+    if (!currentCard) {
+      console.log("No current card found");
+      return;
+    }
 
     const textToSpeak = isFlipped ? currentCard.back : currentCard.front;
+    console.log("Text to speak:", textToSpeak);
 
     if ("speechSynthesis" in window) {
+      // Cancel any ongoing speech first
+      window.speechSynthesis.cancel();
+
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = frontLanguage === "English" ? "en-US" : "vi-VN";
-      speechSynthesis.speak(utterance);
+      utterance.lang = "en-US"; // Mặc định English cho vocabulary app
+      utterance.rate = 0.8;
+      utterance.volume = 1;
+
+      console.log("Speaking:", textToSpeak, "Language:", utterance.lang);
+      window.speechSynthesis.speak(utterance);
+
+      // Debug: check if utterance is being processed
+      utterance.onstart = () => console.log("Speech started");
+      utterance.onend = () => console.log("Speech ended");
+      utterance.onerror = (e) => console.log("Speech error:", e);
+    } else {
+      console.log("Speech synthesis not supported");
     }
   };
 

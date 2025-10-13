@@ -1,23 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { BookOpen } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-interface FlashcardSetCardProps {
-  title: string;
-  termCount: number;
-  author: string;
-  isDraft?: boolean;
-  isOwner?: boolean;
-  userImage: string;
-}
+import { ListWithCardOwner } from "@/types/flashcard";
 
-export function FlashcardSetCard({
-  title,
-  termCount,
-  author,
-  isDraft = false,
-  isOwner = false,
-  userImage,
-}: FlashcardSetCardProps) {
+export function FlashcardSetCard({ set }: { set: ListWithCardOwner }) {
   return (
     <Card className="group cursor-pointer transition-all hover:border-primary/50 hover:shadow-md">
       <div className="flex items-start gap-4 p-5">
@@ -31,28 +17,22 @@ export function FlashcardSetCard({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <h3 className="mb-2 font-semibold text-foreground leading-tight line-clamp-2">
-            {title}
+            {set.title}
           </h3>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            {isDraft && (
-              <>
-                <span className="font-medium">Draft</span>
-                <span>•</span>
-              </>
-            )}
             <span>
-              {!isDraft && "Flashcard set"}
-              {!isDraft && <span className="mx-1.5">•</span>}
-              {termCount} {termCount === 1 ? "term" : "terms"}
+              {set.description ? set.description : "Flashcard set"}
+              <span className="mx-1.5">•</span>
+              {set._count.words} {set._count.words === 1 ? "term" : "terms"}
             </span>
             <span>•</span>
             <span className="flex items-center gap-2">
               by{" "}
               <Avatar>
-                <AvatarImage src={userImage} />
+                <AvatarImage src={set.user.img || ""} />
                 <AvatarFallback>CN</AvatarFallback>
               </Avatar>{" "}
-              {author}
+              {set.user.username}
             </span>
           </div>
         </div>

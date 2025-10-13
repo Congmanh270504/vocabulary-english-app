@@ -14,13 +14,22 @@ export default async function Home() {
     return <div>No User Data Found</div>;
   }
 
-  const listWords = await prisma.list.findMany({
+  const listWords = await prisma.recent.findMany({
     where: {
       userId: userData.id,
     },
-    include: { words: true, user: true },
+    include: {
+      list: {
+        include: {
+          user: true,
+          _count: {
+            select: { words: true },
+          },
+        },
+      },
+    },
     orderBy: { updatedAt: "desc" },
-    take: 5,
+    take: 6,
   });
 
   if (!listWords) return <div>No List Words Found</div>;

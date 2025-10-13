@@ -22,25 +22,45 @@ const Page = async ({ params }: PageProps) => {
   const userData = await prisma.user.findUnique({
     where: { clerkId: user.id },
   });
+
   if (!userData) {
     return <div>No User Data Found</div>;
   }
 
-  const listWords = await prisma.list.findUnique({
-    where: { id: listId },
-    include: {
-      words: {
-        include: {
-          stars: {
-            where: {
-              userId: userData.id, // Chỉ lấy stars của current user
+  const [, listWords] = await Promise.all([
+    prisma.recent.upsert({
+      where: {
+        userId_listId: {
+          userId: userData.id,
+          listId: listId,
+        },
+      },
+      create: {
+        userId: userData.id,
+        listId: listId,
+      },
+      update: {
+        userId: userData.id,
+        listId: listId,
+      },
+    }),
+
+    prisma.list.findUnique({
+      where: { id: listId },
+      include: {
+        words: {
+          include: {
+            stars: {
+              where: {
+                userId: userData.id, // Chỉ lấy stars của current user
+              },
             },
           },
         },
+        user: true, // User tạo ra list
       },
-      user: true, // User tạo ra list
-    },
-  });
+    }),
+  ]);
 
   if (!listWords) {
     return (
@@ -62,7 +82,7 @@ const Page = async ({ params }: PageProps) => {
       <main className="h-full bg-gradient-to-br from-slate-50 to-slate-100 p-8">
         <LayoutListVocabulary listWords={listWords}>
           <div className="mb-6">
-            <Menu />
+            <Menu listId={listId} />
           </div>
 
           <div className="mb-6">

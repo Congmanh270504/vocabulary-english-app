@@ -44,20 +44,34 @@ export default function CreateWords() {
   const [isLoading, setIsLoading] = useState(false);
 
   const [isPublic, setIsPublic] = useState(true);
-  const [words, setWords] = useState<Word[]>([
-    {
-      id: Date.now().toString(),
-      term: "",
-      definition: "",
-      isNew: true,
-      listId: "",
-      createdAt: null,
-      updatedAt: null,
-    },
-  ]);
+  const [words, setWords] = useState<Word[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [isImport, setIsImport] = useState(false);
   const [errorCards, setErrorCards] = useState<Set<string>>(new Set());
   const [titleError, setTitleError] = useState(false);
+
+  // ID generator để tránh hydration mismatch
+  const generateId = () => {
+    return `word_${Math.random().toString(36).substr(2, 9)}_${Date.now()}`;
+  };
+
+  // Initialize words chỉ trên client side để tránh hydration mismatch
+  useEffect(() => {
+    if (!isInitialized) {
+      setWords([
+        {
+          id: generateId(),
+          term: "",
+          definition: "",
+          isNew: true,
+          listId: "",
+          createdAt: null,
+          updatedAt: null,
+        },
+      ]);
+      setIsInitialized(true);
+    }
+  }, [isInitialized]);
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
@@ -73,7 +87,7 @@ export default function CreateWords() {
 
   const addCard = (afterIndex: number) => {
     const newCard: Word = {
-      id: Date.now().toString(),
+      id: generateId(),
       term: "",
       definition: "",
       isNew: true,
@@ -123,7 +137,7 @@ export default function CreateWords() {
 
   const onDeleteSet = () => {
     const newCard: Word = {
-      id: Date.now().toString(),
+      id: generateId(),
       term: "",
       definition: "",
       isNew: true,
@@ -140,7 +154,7 @@ export default function CreateWords() {
   ) => {
     // Convert imported cards to Word format
     const newWords: Word[] = importedCards.map((card, index) => ({
-      id: (Date.now() + index).toString(),
+      id: generateId(),
       term: card.word,
       definition: card.definition,
       isNew: true,
@@ -246,6 +260,11 @@ export default function CreateWords() {
       return;
     }
 
+    if (words.length < 4) {
+      toast.error("Please add at least 4 words to create a quiz");
+      return;
+    }
+
     try {
       setIsLoading(true);
 
@@ -271,7 +290,7 @@ export default function CreateWords() {
         if (redirect) {
           router.push(`/list-vocabulary/${createWord.listId}`);
         } else {
-          router.push(`/list-vocabulary/learn/${createWord.listId}`);
+          router.push(`/list-vocabulary/${createWord.listId}/learn`);
         }
       } else {
         toast.error(createWord.message);
@@ -283,6 +302,15 @@ export default function CreateWords() {
       setIsLoading(false);
     }
   };
+
+  // Show loading spinner while initializing to prevent hydration mismatch
+  if (!isInitialized) {
+    return (
+      <div className="h-full bg-gray-50 flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
 
   return (
     <div className="h-full bg-gray-50">

@@ -245,6 +245,10 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
     if (!validateForm()) {
       return;
     }
+    if (cards.length < 4) {
+      toast.error("Please add at least 4 words to create a quiz");
+      return;
+    }
 
     try {
       setIsLoading(true);

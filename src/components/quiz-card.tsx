@@ -4,148 +4,147 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Volume2, Flag, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
+import { Word } from "@/generated/prisma";
+import FireAnimation from "./fire-animation";
+import { QuizResults } from "./quiz-results";
 
-const quizQuestions = [
-  {
-    term: "inspect (v)",
-    correctAnswerId: 2,
-    answers: [
-      { id: 1, text: "phân tích" },
-      { id: 2, text: "kiểm tra / thanh tra = check" },
-      { id: 3, text: "chỉ định, bổ nhiệm" },
-      { id: 4, text: "sở hữu => possession (n)" },
-    ],
-  },
-  {
-    term: "analyze (v)",
-    correctAnswerId: 1,
-    answers: [
-      { id: 1, text: "phân tích" },
-      { id: 2, text: "kiểm tra" },
-      { id: 3, text: "đánh giá" },
-      { id: 4, text: "so sánh" },
-    ],
-  },
-  {
-    term: "possess (v)",
-    correctAnswerId: 4,
-    answers: [
-      { id: 1, text: "kiểm tra" },
-      { id: 2, text: "phân tích" },
-      { id: 3, text: "chỉ định" },
-      { id: 4, text: "sở hữu" },
-    ],
-  },
-  {
-    term: "evaluate (v)",
-    correctAnswerId: 3,
-    answers: [
-      { id: 1, text: "kiểm tra" },
-      { id: 2, text: "phân tích" },
-      { id: 3, text: "đánh giá" },
-      { id: 4, text: "sở hữu" },
-    ],
-  },
-  {
-    term: "compare (v)",
-    correctAnswerId: 4,
-    answers: [
-      { id: 1, text: "kiểm tra" },
-      { id: 2, text: "phân tích" },
-      { id: 3, text: "đánh giá" },
-      { id: 4, text: "so sánh" },
-    ],
-  },
-  {
-    term: "assign (v)",
-    correctAnswerId: 3,
-    answers: [
-      { id: 1, text: "kiểm tra" },
-      { id: 2, text: "phân tích" },
-      { id: 3, text: "chỉ định, bổ nhiệm" },
-      { id: 4, text: "sở hữu" },
-    ],
-  },
-  {
-    term: "determine (v)",
-    correctAnswerId: 1,
-    answers: [
-      { id: 1, text: "xác định" },
-      { id: 2, text: "phân tích" },
-      { id: 3, text: "đánh giá" },
-      { id: 4, text: "so sánh" },
-    ],
-  },
-  {
-    term: "establish (v)",
-    correctAnswerId: 2,
-    answers: [
-      { id: 1, text: "kiểm tra" },
-      { id: 2, text: "thiết lập" },
-      { id: 3, text: "đánh giá" },
-      { id: 4, text: "sở hữu" },
-    ],
-  },
-  {
-    term: "maintain (v)",
-    correctAnswerId: 3,
-    answers: [
-      { id: 1, text: "kiểm tra" },
-      { id: 2, text: "phân tích" },
-      { id: 3, text: "duy trì" },
-      { id: 4, text: "sở hữu" },
-    ],
-  },
-  {
-    term: "implement (v)",
-    correctAnswerId: 4,
-    answers: [
-      { id: 1, text: "kiểm tra" },
-      { id: 2, text: "phân tích" },
-      { id: 3, text: "đánh giá" },
-      { id: 4, text: "thực hiện" },
-    ],
-  },
-];
+interface QuizQuestion {
+  term: string;
+  correctAnswerId: number;
+  answers: {
+    id: number;
+    text: string;
+  }[];
+}
 
-export function QuizCard() {
+// Function to generate quiz questions from word list
+function generateQuizQuestions(words: Word[]): QuizQuestion[] {
+  if (words.length < 4) {
+    return [];
+  }
+
+  return words.map((currentWord, index) => {
+    // Get 3 random wrong answers from other words
+    const otherWords = words.filter((_, i) => i !== index);
+    const shuffledOtherWords = [...otherWords].sort(() => Math.random() - 0.5);
+    const wrongAnswers = shuffledOtherWords.slice(0, 3);
+
+    // Create answers array with correct answer and 3 wrong answers
+    const correctAnswerId = Math.floor(Math.random() * 4) + 1; // Random position 1-4
+    const answers: { id: number; text: string }[] = [];
+
+    let wrongAnswerCounter = 0;
+    for (let i = 1; i <= 4; i++) {
+      if (i === correctAnswerId) {
+        answers.push({
+          id: i,
+          text: currentWord.definition,
+        });
+      } else {
+        answers.push({
+          id: i,
+          text: wrongAnswers[wrongAnswerCounter]?.definition || "No definition",
+        });
+        wrongAnswerCounter++;
+      }
+    }
+
+    return {
+      term: currentWord.term,
+      correctAnswerId,
+      answers,
+    };
+  });
+}
+
+interface QuizCardProps {
+  listWords: Word[];
+}
+
+export function QuizCard({ listWords }: QuizCardProps) {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
-  const quizData = quizQuestions[currentQuestion];
+  const [generatedQuestions, setGeneratedQuestions] = useState<QuizQuestion[]>(
+    []
+  );
+  const [streak, setStreak] = useState(0);
+  const [correctAnswers, setCorrectAnswers] = useState(0);
+  const [wrongAnswers, setWrongAnswers] = useState(0);
+  const [showFireAnimation, setShowFireAnimation] = useState(false);
+  const [quizCompleted, setQuizCompleted] = useState(false);
+  const [answers, setAnswers] = useState<
+    { question: string; answer: string; isCorrect: boolean }[]
+  >([]);
+
+  // Generate quiz questions from listWords on component mount
+  useEffect(() => {
+    if (listWords && listWords.length >= 4) {
+      const questions = generateQuizQuestions(listWords);
+      setGeneratedQuestions(questions);
+    } else {
+      // Not enough words for quiz
+      setGeneratedQuestions([]);
+    }
+  }, [listWords]);
+
+  const quizData = generatedQuestions[currentQuestion];
   const currentStep = currentQuestion + 1;
-  const totalQuestions = 124;
+  const totalQuestions = generatedQuestions.length;
 
-  const totalQuestionsInQuiz = quizQuestions.length; // 10 questions
-  const segments = 3;
-  const questionsPerSegment = Math.ceil(totalQuestionsInQuiz / segments);
-
-  // Determine which segment the current question belongs to (0, 1, or 2)
-  const currentSegment = Math.floor(currentQuestion / questionsPerSegment);
-
-  // Position within the current segment (0 to questionsPerSegment-1)
-  const positionInSegment = currentQuestion % questionsPerSegment;
-
-  // Calculate percentage position within the segment for the circle badge
-  const percentageInSegment = (positionInSegment / questionsPerSegment) * 100;
+  // Calculate progress percentage for single progress bar
+  const progressPercentage = ((currentQuestion + 1) / totalQuestions) * 100;
 
   const handleAnswerClick = (answerId: number) => {
     setSelectedAnswer(answerId);
     setIsSubmitted(true);
+
+    const isCorrect = answerId === quizData?.correctAnswerId;
+    const selectedAnswerText =
+      quizData?.answers.find((a) => a.id === answerId)?.text || "";
+
+    // Store the answer
+    setAnswers((prev) => [
+      ...prev,
+      {
+        question: quizData?.term || "",
+        answer: selectedAnswerText,
+        isCorrect,
+      },
+    ]);
+
+    if (isCorrect) {
+      setCorrectAnswers((prev) => prev + 1);
+      setStreak((prev) => {
+        const newStreak = prev + 1;
+        if (newStreak >= 6) {
+          setShowFireAnimation(true); // Không tự động tắt
+        }
+        return newStreak;
+      });
+    } else {
+      setWrongAnswers((prev) => prev + 1);
+      setStreak(0); // Reset streak on wrong answer
+      setShowFireAnimation(false); // Tắt animation khi trả lời sai
+    }
   };
 
   useEffect(() => {
-    if (isSubmitted && selectedAnswer === quizData.correctAnswerId) {
+    if (
+      isSubmitted &&
+      quizData &&
+      selectedAnswer === quizData.correctAnswerId
+    ) {
       const timer = setTimeout(() => {
         goToNextQuestion();
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [isSubmitted, selectedAnswer, quizData.correctAnswerId]);
+  }, [isSubmitted, selectedAnswer, quizData?.correctAnswerId]);
 
   const goToNextQuestion = () => {
-    if (currentQuestion < quizQuestions.length - 1) {
+    if (currentQuestion < generatedQuestions.length - 1) {
       setIsAnimating(true);
       setTimeout(() => {
         setCurrentQuestion(currentQuestion + 1);
@@ -153,53 +152,121 @@ export function QuizCard() {
         setIsSubmitted(false);
         setIsAnimating(false);
       }, 300);
+    } else {
+      // Quiz completed
+      setQuizCompleted(true);
     }
   };
 
-  const isCorrect = isSubmitted && selectedAnswer === quizData.correctAnswerId;
-  const isWrong = isSubmitted && selectedAnswer !== quizData.correctAnswerId;
+  const restartQuiz = () => {
+    setCurrentQuestion(0);
+    setSelectedAnswer(null);
+    setIsSubmitted(false);
+    setStreak(0);
+    setCorrectAnswers(0);
+    setWrongAnswers(0);
+    setShowFireAnimation(false);
+    setQuizCompleted(false);
+    setAnswers([]);
+  };
+
+  const isCorrect = isSubmitted && selectedAnswer === quizData?.correctAnswerId;
+  const isWrong = isSubmitted && selectedAnswer !== quizData?.correctAnswerId;
+
+  // Show quiz results if completed
+  if (quizCompleted) {
+    return (
+      <QuizResults
+        correctAnswers={correctAnswers}
+        wrongAnswers={wrongAnswers}
+        answers={answers}
+        onRestart={restartQuiz}
+      />
+    );
+  }
+
+  // Show loading or error message if questions are not available
+  if (!listWords || listWords.length === 0) {
+    return (
+      <div className="space-y-6">
+        <Card className="p-8">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading vocabulary list...</p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (listWords.length < 4) {
+    return (
+      <div className="space-y-6">
+        <Card className="p-8">
+          <div className="text-center">
+            <h2 className="text-xl font-semibold text-gray-800 mb-2">
+              Not enough words for quiz
+            </h2>
+            <p className="text-gray-600">
+              You need at least 4 words in your vocabulary list to create a
+              quiz.
+              <br />
+              Current words: {listWords.length}/4
+            </p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!quizData || generatedQuestions.length === 0) {
+    return (
+      <div className="space-y-6">
+        <Card className="p-8">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Generating quiz questions...</p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {/* Progress Bar */}
       <div className="flex items-center gap-3">
-        <div className="flex flex-1 items-center gap-2">
-          {Array.from({ length: segments }).map((_, segmentIndex) => {
-            const isActiveSegment = segmentIndex === currentSegment;
-            const isCompletedSegment = segmentIndex < currentSegment;
-            return (
-              <div
-                key={segmentIndex}
-                className={`relative h-2 z-0 rounded-full transition-all duration-500 overflow-visible ${
-                  segmentIndex === 0 ? "w-20" : "flex-1"
-                } ${
-                  isCompletedSegment
-                    ? "bg-teal-600"
-                    : isActiveSegment
-                    ? "bg-teal-600"
-                    : "bg-gray-300"
-                }`}
-              >
-                {isActiveSegment && (
-                  <div
-                    key={currentStep}
-                    className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-teal-600 text-sm font-semibold text-white transition-all duration-500 animate-fade-up"
-                    style={{
-                      left: `${percentageInSegment}%`,
-                    }}
-                  >
-                    <div className="absolute inset-0 flex items-center justify-center rounded-full bg-teal-600 text-sm font-semibold text-white shadow-lg ">
-                      {currentStep}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="relative flex-1 h-2 bg-gray-300 rounded-full overflow-visible">
+          {/* Progress fill */}
+          <div
+            className="h-full bg-teal-600 rounded-full transition-all duration-500"
+            style={{ width: `${progressPercentage}%` }}
+          />
+
+          {/* Current step indicator with fire animation */}
+          <div className="relative">
+            <div
+              className={`absolute -top-1  z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-teal-600 text-sm font-semibold text-white transition-all duration-500 shadow-lg ${
+                showFireAnimation ? "animate-pulse" : ""
+              }`}
+              style={{
+                left: `calc(${progressPercentage}% - 16px)`,
+              }}
+            >
+              {currentStep}
+
+              {/* Fire animation when streak >= 6 */}
+              {streak >= 6 && (
+                <div className="absolute -top-16 left-0 transform -translate-x-1/2 z-30 pointer-events-none">
+                  <FireAnimation />
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Total questions counter */}
-        <div className="flex h-10 w-16 items-center justify-center rounded-full bg-gray-200 text-sm font-semibold text-gray-700">
+        <div className="flex h-10 w-16 items-center justify-center rounded-full bg-gray-200 text-sm font-semibold text-gray-700 ml-4">
           {totalQuestions}
         </div>
       </div>
