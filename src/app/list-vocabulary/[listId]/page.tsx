@@ -24,7 +24,18 @@ const Page = async ({ params }: PageProps) => {
   });
 
   if (!userData) {
-    return <div>No User Data Found</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-800 mb-4">
+            No User Data Found
+          </h1>
+          <p className="text-gray-600">
+            The current user data you're looking for doesn't exist.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   const [, listWords] = await Promise.all([
@@ -76,6 +87,20 @@ const Page = async ({ params }: PageProps) => {
       </div>
     );
   }
+  if (listWords.userId !== userData.id && !listWords.isPublic) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-800 mb-4">
+            Access Denied
+          </h1>
+          <p className="text-gray-600">
+            You do not have permission to view this vocabulary list.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Suspense fallback={<SpinnerCustom />}>
@@ -86,11 +111,11 @@ const Page = async ({ params }: PageProps) => {
           </div>
 
           <div className="mb-6">
-            <FlashcardViewer listWords={listWords} />
+            <FlashcardViewer />
           </div>
 
           <div className="mb-6">
-            <ListWords listWords={listWords} userId={user.id} />
+            <ListWords />
           </div>
         </LayoutListVocabulary>
       </main>

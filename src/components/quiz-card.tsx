@@ -3,7 +3,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Volume2, Flag, ArrowRight } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Word } from "@/generated/prisma";
 import FireAnimation from "./fire-animation";
 import { QuizResults } from "./quiz-results";
@@ -96,39 +96,42 @@ export function QuizCard({ listWords }: QuizCardProps) {
   // Calculate progress percentage for single progress bar
   const progressPercentage = ((currentQuestion + 1) / totalQuestions) * 100;
 
-  const handleAnswerClick = (answerId: number) => {
-    setSelectedAnswer(answerId);
-    setIsSubmitted(true);
+  const handleAnswerClick = useCallback(
+    (answerId: number) => {
+      setSelectedAnswer(answerId);
+      setIsSubmitted(true);
 
-    const isCorrect = answerId === quizData?.correctAnswerId;
-    const selectedAnswerText =
-      quizData?.answers.find((a) => a.id === answerId)?.text || "";
+      const isCorrect = answerId === quizData?.correctAnswerId;
+      const selectedAnswerText =
+        quizData?.answers.find((a) => a.id === answerId)?.text || "";
 
-    // Store the answer
-    setAnswers((prev) => [
-      ...prev,
-      {
-        question: quizData?.term || "",
-        answer: selectedAnswerText,
-        isCorrect,
-      },
-    ]);
+      // Store the answer
+      setAnswers((prev) => [
+        ...prev,
+        {
+          question: quizData?.term || "",
+          answer: selectedAnswerText,
+          isCorrect,
+        },
+      ]);
 
-    if (isCorrect) {
-      setCorrectAnswers((prev) => prev + 1);
-      setStreak((prev) => {
-        const newStreak = prev + 1;
-        if (newStreak >= 6) {
-          setShowFireAnimation(true); // Không tự động tắt
-        }
-        return newStreak;
-      });
-    } else {
-      setWrongAnswers((prev) => prev + 1);
-      setStreak(0); // Reset streak on wrong answer
-      setShowFireAnimation(false); // Tắt animation khi trả lời sai
-    }
-  };
+      if (isCorrect) {
+        setCorrectAnswers((prev) => prev + 1);
+        setStreak((prev) => {
+          const newStreak = prev + 1;
+          if (newStreak >= 6) {
+            setShowFireAnimation(true); // Không tự động tắt
+          }
+          return newStreak;
+        });
+      } else {
+        setWrongAnswers((prev) => prev + 1);
+        setStreak(0); // Reset streak on wrong answer
+        setShowFireAnimation(false); // Tắt animation khi trả lời sai
+      }
+    },
+    [quizData]
+  );
 
   useEffect(() => {
     if (
@@ -138,12 +141,12 @@ export function QuizCard({ listWords }: QuizCardProps) {
     ) {
       const timer = setTimeout(() => {
         goToNextQuestion();
-      }, 2000);
+      }, 1000);
       return () => clearTimeout(timer);
     }
   }, [isSubmitted, selectedAnswer, quizData?.correctAnswerId]);
 
-  const goToNextQuestion = () => {
+  const goToNextQuestion = useCallback(() => {
     if (currentQuestion < generatedQuestions.length - 1) {
       setIsAnimating(true);
       setTimeout(() => {
@@ -156,7 +159,7 @@ export function QuizCard({ listWords }: QuizCardProps) {
       // Quiz completed
       setQuizCompleted(true);
     }
-  };
+  }, [currentQuestion, generatedQuestions.length]);
 
   const restartQuiz = () => {
     setCurrentQuestion(0);
@@ -172,6 +175,72 @@ export function QuizCard({ listWords }: QuizCardProps) {
 
   const isCorrect = isSubmitted && selectedAnswer === quizData?.correctAnswerId;
   const isWrong = isSubmitted && selectedAnswer !== quizData?.correctAnswerId;
+
+  const handleAudio = useCallback((text: string) => {
+    if ("speechSynthesis" in window) {
+      // Cancel any ongoing speech first
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US"; // Mặc định English cho vocabulary app
+      utterance.rate = 0.8;
+      utterance.volume = 1;
+
+      window.speechSynthesis.speak(utterance);
+    } else {
+      console.log("Speech synthesis not supported");
+    }
+  }, []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Không trigger khi đang focus vào input/textarea hoặc khi quiz đã completed
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        quizCompleted ||
+        !quizData
+      ) {
+        return;
+      }
+
+      switch (e.key.toLowerCase()) {
+        case "a": // A - Audio
+          e.preventDefault();
+          handleAudio(quizData.term);
+          break;
+        case "1":
+        case "2":
+        case "3":
+        case "4":
+          // Chọn đáp án bằng số 1-4
+          if (!isSubmitted) {
+            e.preventDefault();
+            const answerId = parseInt(e.key);
+            handleAnswerClick(answerId);
+          }
+          break;
+        case " ": // Space - Next question (chỉ khi trả lời sai)
+          if (isWrong) {
+            e.preventDefault();
+            goToNextQuestion();
+          }
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyPress);
+    return () => window.removeEventListener("keydown", handleKeyPress);
+  }, [
+    quizData,
+    isSubmitted,
+    isWrong,
+    quizCompleted,
+    handleAudio,
+    handleAnswerClick,
+    goToNextQuestion,
+  ]);
 
   // Show quiz results if completed
   if (quizCompleted) {
@@ -234,6 +303,30 @@ export function QuizCard({ listWords }: QuizCardProps) {
 
   return (
     <div className="space-y-6">
+      {/* Keyboard Shortcuts Info */}
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+        <div className="flex items-center gap-6 text-sm text-blue-700">
+          <div className="flex items-center gap-1">
+            <kbd className="px-2 py-1 bg-white border border-blue-300 rounded text-xs font-mono">
+              A
+            </kbd>
+            <span>Audio</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <kbd className="px-2 py-1 bg-white border border-blue-300 rounded text-xs font-mono">
+              1-4
+            </kbd>
+            <span>Select answer</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <kbd className="px-2 py-1 bg-white border border-blue-300 rounded text-xs font-mono">
+              Space
+            </kbd>
+            <span>Next (when wrong)</span>
+          </div>
+        </div>
+      </div>
+
       {/* Progress Bar */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1 h-2 bg-gray-300 rounded-full overflow-visible">
@@ -246,9 +339,7 @@ export function QuizCard({ listWords }: QuizCardProps) {
           {/* Current step indicator with fire animation */}
           <div className="relative">
             <div
-              className={`absolute -top-1  z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-teal-600 text-sm font-semibold text-white transition-all duration-500 shadow-lg ${
-                showFireAnimation ? "animate-pulse" : ""
-              }`}
+              className={`absolute -top-1  z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-teal-600 text-sm font-semibold text-white transition-all duration-500 shadow-lg `}
               style={{
                 left: `calc(${progressPercentage}% - 16px)`,
               }}
@@ -284,7 +375,11 @@ export function QuizCard({ listWords }: QuizCardProps) {
           <div className="mb-12">
             <div className="mb-6 flex items-center gap-2">
               <span className="text-sm font-medium text-gray-600">Term</span>
-              <button className="text-gray-400 hover:text-gray-600">
+              <button
+                className="text-gray-400 hover:text-gray-600 flex items-center gap-1"
+                onClick={() => handleAudio(quizData.term)}
+                title="Play audio (Press A)"
+              >
                 <Volume2 className="h-4 w-4" />
               </button>
             </div>
@@ -332,7 +427,7 @@ export function QuizCard({ listWords }: QuizCardProps) {
                         : "border-gray-200 bg-white hover:border-gray-300"
                     } ${isSubmitted ? "cursor-not-allowed" : "cursor-pointer"}`}
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center text-sm font-medium text-gray-500">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center text-sm font-medium text-gray-500 relative">
                       {answer.id}
                     </span>
                     <span className="text-base text-gray-900">

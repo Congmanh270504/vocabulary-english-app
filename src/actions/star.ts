@@ -1,5 +1,6 @@
 "use server";
 import prisma from "@/lib/prisma";
+import { revalidatePath } from "next/cache";
 
 export async function setStarWord(
   wordId: string,
@@ -10,7 +11,7 @@ export async function setStarWord(
     const user = await prisma.user.findUnique({
       where: { clerkId },
     });
-    
+
     if (!user) {
       return { status: 404, message: "User not found" };
     }
@@ -32,6 +33,10 @@ export async function setStarWord(
         },
       });
     }
+
+    // Revalidate the page to update the data
+    revalidatePath("/list-vocabulary/[listId]", "page");
+
     return { status: 200, message: "Success" };
   } catch (error) {
     console.log("Error setting star word:", error);

@@ -25,7 +25,7 @@ export default function RootLayout({
       <html lang="en">
         <body className={`${inter.variable} font-sans antialiased`}>
           <Client>{children}</Client>
-          <Toaster richColors position="bottom-right" expand={true} />
+          <Toaster richColors position="bottom-right" expand={true} closeButton/>
         </body>
       </html>
     </ClerkProvider>

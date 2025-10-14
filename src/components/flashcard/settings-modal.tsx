@@ -126,7 +126,7 @@ export function SettingsModal({
 
           {/* Restart Flashcards */}
           <div className="flex flex-col gap-4">
-            <Button variant="outline">Privacy Policy</Button>
+            {/* <Button variant="outline">Privacy Policy</Button> */}
 
             <Button onClick={onRestart} variant="destructive">
               Restart Flashcards

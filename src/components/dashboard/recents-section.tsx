@@ -8,7 +8,7 @@ export function RecentsSection({ listWords }: { listWords: RecentList[] }) {
       <h2 className="mb-6 text-2xl font-semibold text-foreground">Recents</h2>
       <div className="grid gap-4 md:grid-cols-2">
         {listWords.map((set) => (
-          <Link key={set.id} href={`/list-vocabulary/${set.id}`}>
+          <Link key={set.id} href={`/list-vocabulary/${set.list.id}`}>
             <FlashcardSetCard key={set.id} set={set.list} />
           </Link>
         ))}

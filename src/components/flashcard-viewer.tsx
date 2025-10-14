@@ -10,13 +10,9 @@ import { useAuth } from "@clerk/nextjs";
 import { useStarContext } from "@/app/list-vocabulary/[listId]/layout-list-vocabulary";
 import { ListWithWordsAndStars } from "@/types/flashcard";
 
-interface FlashcardViewerProps {
-  listWords: ListWithWordsAndStars;
-}
-
-export default function FlashcardViewer({ listWords }: FlashcardViewerProps) {
+export default function FlashcardViewer() {
   const { userId } = useAuth();
-  const { starStates, updateStarState } = useStarContext();
+  const { starStates, updateStarState, listWords } = useStarContext();
 
   // Convert database data to flashcard format - KHÔNG include starStates để tránh restart
   const initialData = useMemo(() => {
@@ -88,16 +84,12 @@ export default function FlashcardViewer({ listWords }: FlashcardViewerProps) {
 
   // Audio functionality handler
   const handleAudio = () => {
-    console.log("handleAudio called", { currentIndex });
-
     const currentCard = flashcardsWithSharedStars[currentIndex];
     if (!currentCard) {
-      console.log("No current card found");
       return;
     }
 
     const textToSpeak = isFlipped ? currentCard.back : currentCard.front;
-    console.log("Text to speak:", textToSpeak);
 
     if ("speechSynthesis" in window) {
       // Cancel any ongoing speech first
@@ -108,13 +100,7 @@ export default function FlashcardViewer({ listWords }: FlashcardViewerProps) {
       utterance.rate = 0.8;
       utterance.volume = 1;
 
-      console.log("Speaking:", textToSpeak, "Language:", utterance.lang);
       window.speechSynthesis.speak(utterance);
-
-      // Debug: check if utterance is being processed
-      utterance.onstart = () => console.log("Speech started");
-      utterance.onend = () => console.log("Speech ended");
-      utterance.onerror = (e) => console.log("Speech error:", e);
     } else {
       console.log("Speech synthesis not supported");
     }
@@ -155,6 +141,10 @@ export default function FlashcardViewer({ listWords }: FlashcardViewerProps) {
       } else if (e.key === " ") {
         e.preventDefault();
         handleFlip();
+      } else if (e.key.toLowerCase() === "f") {
+        handleFullscreen();
+      } else if (e.key.toLowerCase() === "v") {
+        handleShuffle();
       }
     };
 

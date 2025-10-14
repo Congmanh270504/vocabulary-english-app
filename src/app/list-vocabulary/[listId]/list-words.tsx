@@ -10,14 +10,11 @@ import { ListWithWordsAndStars } from "@/types/flashcard";
 import { setStarWord } from "@/actions/star";
 import { toast } from "sonner";
 import { useStarContext } from "./layout-list-vocabulary";
+import { useAuth } from "@clerk/nextjs";
 
-interface ListWordsProps {
-  listWords: ListWithWordsAndStars;
-  userId: string;
-}
-
-export default function ListWords({ listWords, userId }: ListWordsProps) {
-  const { starStates, updateStarState } = useStarContext();
+export default function ListWords() {
+  const { starStates, updateStarState, listWords } = useStarContext();
+  const { userId } = useAuth();
 
   // Convert database data to component format using shared star state
   const cards = useMemo(() => {
@@ -36,7 +33,7 @@ export default function ListWords({ listWords, userId }: ListWordsProps) {
 
   const toggleStar = async (id: string) => {
     const currentCard = cards.find((card) => card.id === id);
-    if (!currentCard) return;
+    if (!currentCard || !userId) return;
 
     try {
       // Optimistic update using shared star context
@@ -79,7 +76,7 @@ export default function ListWords({ listWords, userId }: ListWordsProps) {
     try {
       const updatePromises = cards.map(async (card) => {
         updateStarState(card.id, newSelectedAllState);
-        return setStarWord(card.id, newSelectedAllState, userId);
+        return setStarWord(card.id, newSelectedAllState, userId!);
       });
 
       await Promise.all(updatePromises);

@@ -31,6 +31,8 @@ import { SignIn, useUser } from "@clerk/nextjs";
 import { AddCardButton } from "@/components/flashcard/create/add-card-button";
 import { FlashcardItem } from "@/components/flashcard/create/flashcard-item";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 export default function CreateWords() {
   const user = useUser();
@@ -222,7 +224,7 @@ export default function CreateWords() {
 
       if (hasValidTerm && hasValidDefinition) {
         validWords.push(word);
-      } else if (hasValidTerm || hasValidDefinition) {
+      } else if (hasValidTerm === "" || hasValidDefinition === "") {
         // Card has one field but missing the other - mark as error
         invalidCardIds.add(word.id);
       }
@@ -320,11 +322,39 @@ export default function CreateWords() {
             Create a new Word set
           </h1>
         </div>
-
         <div className="flex items-center gap-3 mb-8 text-sm text-gray-600">
           <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4" />
-            <span className="font-medium">Public</span>
+            <div
+              className={`flex items-center gap-2 transition-opacity ${
+                isPublic ? "opacity-100" : "opacity-50"
+              }`}
+            >
+              <Label
+                htmlFor={"switch-isPublic"}
+                className={`text-xs font-medium cursor-pointer flex items-center gap-1 transition-colors ${
+                  isPublic ? "text-blue-700" : "text-gray-600"
+                }`}
+              >
+                {isPublic ? (
+                  <>
+                    <Globe className="w-3 h-3" />
+                    Public
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3 h-3" />
+                    Private
+                  </>
+                )}
+              </Label>
+              <Switch
+                id={"switch-isPublic"}
+                checked={isPublic}
+                onCheckedChange={() => setIsPublic(!isPublic)}
+                aria-label={"Toggle visibility for this set"}
+                className="data-[state=checked]:bg-blue-600 scale-75"
+              />
+            </div>
           </div>
           <span>•</span>
           <span>Saved just now</span>

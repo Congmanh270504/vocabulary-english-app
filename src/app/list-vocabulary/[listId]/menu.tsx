@@ -13,16 +13,34 @@ import Link from "next/link";
 
 export default function Menu({ listId }: { listId: string }) {
   const cards = [
-    { id: 1, icon: Layers, label: "Flashcards", color: "bg-blue-500", url: `/list-vocabulary/${listId}/flash-cards` },
-    { id: 2, icon: RotateCw, label: "Learn", color: "bg-blue-500", url: `/list-vocabulary/${listId}/learn` },
-    { id: 3, icon: FileText, label: "Test", color: "bg-blue-600", url: `/list-vocabulary/${listId}/exam` },
+    {
+      id: 1,
+      icon: Layers,
+      label: "Flashcards",
+      color: "bg-blue-500",
+      url: `/list-vocabulary/${listId}/flash-cards`,
+    },
+    {
+      id: 2,
+      icon: RotateCw,
+      label: "Learn",
+      color: "bg-blue-500",
+      url: `/list-vocabulary/${listId}/learn`,
+    },
+    {
+      id: 3,
+      icon: FileText,
+      label: "Test",
+      color: "bg-blue-600",
+      url: `/list-vocabulary/${listId}/exam`,
+    },
   ];
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {cards.map((card, index) => {
         const Icon = card.icon;
         return (
-          <Link key={card.id} href={`./${card.label.toLowerCase()}`}>
+          <Link key={card.id} href={card.url}>
             <Card
               className="group relative overflow-hidden items-center bg-white/80 backdrop-blur-sm border-slate-200 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:shadow-blue-100/50 hover:-translate-y-1 cursor-pointer animate-fade-in-up"
               style={{

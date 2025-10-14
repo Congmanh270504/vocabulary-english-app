@@ -27,6 +27,8 @@ import { SignIn, useUser } from "@clerk/nextjs";
 import { AddCardButton } from "@/components/flashcard/create/add-card-button";
 import { FlashcardItem } from "@/components/flashcard/create/flashcard-item";
 import { Spinner } from "@/components/ui/spinner";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 interface EditWordsProps {
   listId: string;
@@ -175,12 +177,14 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
   };
 
   const validateForm = () => {
+    console.log("validateForm called");
     // Clear previous errors
     setErrorCards(new Set());
     setTitleError(false);
 
     // Check if title is provided
     if (!title.trim()) {
+      console.log("Title validation failed");
       setTitleError(true);
       // Scroll to title input
       const titleElement = document.querySelector(
@@ -208,7 +212,7 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
 
       if (hasValidTerm && hasValidDefinition) {
         validCards.push(card);
-      } else if (hasValidTerm || hasValidDefinition) {
+      } else if (hasValidTerm === "" || hasValidDefinition === "") {
         // Card has one field but missing the other - mark as error
         invalidCardIds.add(card.id);
       }
@@ -216,6 +220,7 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
     });
 
     if (invalidCardIds.size > 0) {
+      console.log("Card validation failed", invalidCardIds);
       setErrorCards(invalidCardIds);
 
       // Scroll to first error card
@@ -234,10 +239,12 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
     }
 
     if (validCards.length === 0) {
+      console.log("No valid cards found");
       toast.error("Please add at least one card with both term and definition");
       return false;
     }
 
+    console.log("Validation passed", { validCards: validCards.length });
     return true;
   };
 
@@ -245,7 +252,13 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
     if (!validateForm()) {
       return;
     }
-    if (cards.length < 4) {
+
+    // Filter out only valid cards for validation
+    const validCards = cards.filter(
+      (card) => card.term.trim() && card.definition.trim()
+    );
+
+    if (validCards.length < 4) {
       toast.error("Please add at least 4 words to create a quiz");
       return;
     }
@@ -291,64 +304,45 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-6xl mx-auto px-6 py-8">
-        <div className="sticky z-10 top-5 flex items-center justify-between mb-8 border rounded-lg bg-white px-6 py-4 shadow-md">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => router.back()}
-              className="hover:bg-gray-100"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <h1 className="text-3xl font-bold text-gray-900">Edit Word set</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-              disabled={isLoading}
-              onClick={() => handleUpdateWordSet(true)}
-            >
-              {isLoading ? (
-                <>
-                  <Spinner className="mr-2" />
-                  Saving...
-                </>
-              ) : (
-                "Save"
-              )}
-            </Button>
-            <Button
-              className="bg-blue-600 hover:bg-blue-700 shadow-md"
-              disabled={isLoading}
-              onClick={() => handleUpdateWordSet(false)}
-            >
-              {isLoading ? (
-                <>
-                  <Spinner className="mr-2" />
-                  Saving...
-                </>
-              ) : (
-                "Save and practice"
-              )}
-            </Button>
-          </div>
+        {/* <div className="sticky z-10 top-5 flex items-center justify-between mb-8 border rounded-lg bg-white px-6 py-4 shadow-md">
+          
+        </div> */}
+        <div className="flex items-center justify-between mb-8 border rounded-lg bg-white px-6 py-4 shadow-md">
+          <h1 className="text-3xl font-bold text-gray-900">Edit Word set</h1>
         </div>
-
         <div className="flex items-center gap-3 mb-8 text-sm text-gray-600">
           <div className="flex items-center gap-2">
-            {isPublic ? (
-              <>
-                <Globe className="w-4 h-4" />
-                <span className="font-medium">Public</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-4 h-4" />
-                <span className="font-medium">Private</span>
-              </>
-            )}
+            <div
+              className={`flex items-center gap-2 transition-opacity ${
+                isPublic ? "opacity-100" : "opacity-50"
+              }`}
+            >
+              <Label
+                htmlFor={"switch-isPublic"}
+                className={`text-xs font-medium cursor-pointer flex items-center gap-1 transition-colors ${
+                  isPublic ? "text-blue-700" : "text-gray-600"
+                }`}
+              >
+                {isPublic ? (
+                  <>
+                    <Globe className="w-3 h-3" />
+                    Public
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3 h-3" />
+                    Private
+                  </>
+                )}
+              </Label>
+              <Switch
+                id={"switch-isPublic"}
+                checked={isPublic}
+                onCheckedChange={() => setIsPublic(!isPublic)}
+                aria-label={"Toggle visibility for this set"}
+                className="data-[state=checked]:bg-blue-600 scale-75"
+              />
+            </div>
           </div>
           <span>•</span>
           <span>
@@ -402,6 +396,14 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
                   <Plus className="w-4 h-4" />
                   Import
                 </Button>
+                <Button
+                  className="gap-2 hover:bg-gray-100 transition-colors"
+                  variant="outline"
+                  onClick={() => addCard(cards.length - 1)}
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Card
+                </Button>
               </div>
 
               <div className="flex items-center gap-2">
@@ -424,6 +426,37 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
                   <AddCardButton onAdd={() => addCard(index)} />
                 </div>
               ))}
+            </div>
+            <div className="flex items-center gap-3 justify-end mt-3">
+              <Button
+                variant="ghost"
+                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                disabled={isLoading}
+                onClick={() => handleUpdateWordSet(true)}
+              >
+                {isLoading ? (
+                  <>
+                    <Spinner className="mr-2" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save"
+                )}
+              </Button>
+              <Button
+                className="bg-blue-600 hover:bg-blue-700 shadow-md"
+                disabled={isLoading}
+                onClick={() => handleUpdateWordSet(false)}
+              >
+                {isLoading ? (
+                  <>
+                    <Spinner className="mr-2" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save and practice"
+                )}
+              </Button>
             </div>
           </div>
         )}

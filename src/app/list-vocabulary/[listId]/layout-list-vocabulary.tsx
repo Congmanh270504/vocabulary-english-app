@@ -3,10 +3,11 @@
 import React, { useState, useMemo, createContext, useContext } from "react";
 import { ListWithWordsAndStars } from "@/types/flashcard";
 
-// Context để quản lý star state giữa các components
+// Context để quản lý star state và data giữa các components
 interface StarContextType {
   starStates: Record<string, boolean>;
   updateStarState: (wordId: string, isStarred: boolean) => void;
+  listWords: ListWithWordsAndStars;
 }
 
 const StarContext = createContext<StarContextType | null>(null);
@@ -50,6 +51,7 @@ const LayoutListVocabulary = ({
   const contextValue: StarContextType = {
     starStates,
     updateStarState,
+    listWords,
   };
 
   return (
