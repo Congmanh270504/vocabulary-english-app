@@ -61,7 +61,7 @@ export function SettingsModal({
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
               <h3 className="font-semibold text-gray-900 mb-1">
-                Track progress
+                Track progress (Preview)
               </h3>
               <p className="text-sm text-gray-600">
                 Sort your flashcards to keep track of what you know and what
@@ -80,7 +80,7 @@ export function SettingsModal({
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
               <h3 className="font-semibold text-gray-900">
-                Study only starred terms
+                Study only starred terms (Preview)
               </h3>
             </div>
             <Switch

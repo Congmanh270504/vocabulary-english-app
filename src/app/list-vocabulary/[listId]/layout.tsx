@@ -14,7 +14,12 @@ export default async function Layout({ children, params }: LayoutProps) {
   const { listId } = await params;
   const user = await currentUser();
 
-  if (!user) return <SignIn />;
+  if (!user)
+    return (
+      <div className="items-center justify-center flex h-full ">
+        <SignIn />
+      </div>
+    );
 
   const userData = await prisma.user.findUnique({
     where: { clerkId: user.id },

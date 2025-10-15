@@ -147,8 +147,12 @@ export default function NavUser() {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem>
-                  <LogOutIcon />
-                  <SignOutButton>Log out</SignOutButton>
+                  <SignOutButton>
+                    <span className="flex items-center gap-2">
+                      <LogOutIcon className="h-5 w-5 " />
+                      Log out
+                    </span>
+                  </SignOutButton>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -11,7 +11,12 @@ interface PageProps {
 }
 const Page = async ({ params }: PageProps) => {
   const user = await currentUser();
-  if (!user) return <SignIn />;
+  if (!user)
+    return (
+      <div className="items-center justify-center flex h-full ">
+        <SignIn />
+      </div>
+    );
 
   const { listId } = await params;
 

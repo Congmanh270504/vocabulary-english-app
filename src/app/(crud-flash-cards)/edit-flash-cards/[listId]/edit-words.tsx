@@ -74,7 +74,11 @@ export default function EditWords({ listId, initialData }: EditWordsProps) {
   }
 
   if (!user.isSignedIn) {
-    return <SignIn fallbackRedirectUrl={`/edit-flash-cards/${listId}`} />;
+    return (
+      <div className="items-center justify-center flex h-full ">
+        <SignIn />
+      </div>
+    );
   }
 
   if (!listId) {

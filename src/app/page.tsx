@@ -2,12 +2,14 @@ import { RecentsSection } from "@/components/dashboard/recents-section";
 import { RecentFlashcards } from "@/components/dashboard/recent-flashcards";
 import { getRecentFlashcardsCarousel } from "@/actions/flashcard-recent";
 import prisma from "@/lib/prisma";
-import { SignIn } from "@clerk/nextjs";
+import { redirect } from "next/navigation";
 import { currentUser } from "@clerk/nextjs/server";
 
 export default async function Home() {
   const user = await currentUser();
-  if (!user) return <SignIn />;
+  if (!user) {
+    redirect("/sign-in");
+  }
   const userData = await prisma.user.findUnique({
     where: { clerkId: user.id },
   });
@@ -37,12 +39,10 @@ export default async function Home() {
     getRecentFlashcardsCarousel(),
   ]);
 
-  if (!listWords) return <div>No List Words Found</div>;
   return (
     <main className="min-h-screen bg-background p-6 md:p-12">
       <div className="mx-auto max-w-7xl space-y-12">
-        <RecentsSection listWords={listWords} />
-
+        {listWords && <RecentsSection listWords={listWords} />}
         {/* Recent Flashcards Section */}
         {recentFlashcards.status === 200 && (
           <RecentFlashcards

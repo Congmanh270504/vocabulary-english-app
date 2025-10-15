@@ -38,7 +38,11 @@ export default function CreateWords() {
   const user = useUser();
 
   if (!user) {
-    return <SignIn fallbackRedirectUrl="/create-flash-cards" />;
+    return (
+      <div className="items-center justify-center flex h-full ">
+        <SignIn />
+      </div>
+    );
   }
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");

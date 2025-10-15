@@ -95,8 +95,19 @@ export default function FlashcardViewer() {
       // Cancel any ongoing speech first
       window.speechSynthesis.cancel();
 
-      const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = "en-US"; // Mặc định English cho vocabulary app
+      const utterance = new SpeechSynthesisUtterance(textToSpeak.split("(")[0]);
+
+      switch (frontLanguage) {
+        case "Spanish":
+          utterance.lang = "es-ES";
+          break;
+        case "French":
+          utterance.lang = "fr-FR";
+          break;
+        case "English":
+        default:
+          utterance.lang = "en-US";
+      }
       utterance.rate = 0.8;
       utterance.volume = 1;
 

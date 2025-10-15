@@ -14,7 +14,12 @@ interface PageProps {
 
 export default async function FlashcardsPage({ searchParams }: PageProps) {
   const user = await currentUser();
-  if (!user) return <SignIn />;
+  if (!user)
+    return (
+      <div className="items-center justify-center flex h-full ">
+        <SignIn />
+      </div>
+    );
 
   const params = await searchParams;
   const page = parseInt(params.page || "1");

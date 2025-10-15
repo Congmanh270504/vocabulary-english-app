@@ -91,13 +91,6 @@ function FlashcardItem({ flashcard }: FlashcardItemProps) {
     return "U";
   };
 
-  const getDisplayName = (user: PrismaUser) => {
-    if (user.firstName && user.lastName) {
-      return `${user.firstName} ${user.lastName}`;
-    }
-    return user.username || "Anonymous";
-  };
-
   return (
     <Card className="group hover:shadow-lg transition-all duration-200 hover:-translate-y-1">
       <CardHeader className="p-6 pb-4">
@@ -128,12 +121,12 @@ function FlashcardItem({ flashcard }: FlashcardItemProps) {
             <Avatar className="w-8 h-8">
               <AvatarImage src={flashcard.user.img || undefined} />
               <AvatarFallback className="text-xs bg-blue-100 text-blue-700">
-                {getInitials(flashcard.user)}
+                {flashcard.user.username[1]}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-700 truncate">
-                {getDisplayName(flashcard.user)}
+                {flashcard.user.username}
               </p>
               <p className="text-xs text-gray-500">
                 {formatDate(flashcard.createdAt)}
