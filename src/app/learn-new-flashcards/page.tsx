@@ -1,3 +1,4 @@
+"use server";
 import { getRecentFlashcardsCarousel } from "@/actions/flashcard-recent";
 import { RecentFlashcards } from "@/components/dashboard/recent-flashcards";
 import React from "react";

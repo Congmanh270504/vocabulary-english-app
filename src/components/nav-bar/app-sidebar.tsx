@@ -155,13 +155,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
-        <NavMain items={data.navMain} />
-        {/* <NavSecondary items={data.navSecondary} className="mt-auto" /> */}
-      </SidebarContent>
-      <SidebarFooter>
-        <NavUser />
-      </SidebarFooter>
+      <div className="flex flex-col flex-1 min-h-0">
+        <SidebarContent className="flex-1 overflow-y-auto">
+          <NavMain items={data.navMain} />
+          {/* <NavSecondary items={data.navSecondary} className="mt-auto" /> */}
+        </SidebarContent>
+        <SidebarFooter className="flex-shrink-0">
+          <NavUser />
+        </SidebarFooter>
+      </div>
     </Sidebar>
   );
 }

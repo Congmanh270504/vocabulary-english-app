@@ -123,7 +123,7 @@ export function useFlashcardController(customFlashcards: FlashcardData[]) {
           goToNext();
           return 0;
         }
-        return prev + 2;
+        return prev + 4;
       });
     }, 20);
 

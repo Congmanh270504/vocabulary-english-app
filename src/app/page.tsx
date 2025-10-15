@@ -1,3 +1,4 @@
+"use server"
 import { RecentsSection } from "@/components/dashboard/recents-section";
 import { RecentFlashcards } from "@/components/dashboard/recent-flashcards";
 import { getRecentFlashcardsCarousel } from "@/actions/flashcard-recent";
